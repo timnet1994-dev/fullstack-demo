@@ -1,16 +1,30 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const mongoose = require('mongoose');
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Temporary storage - database will replace this in Step 3
-let contacts = [];
+// Connect to 【entity-MongoDB¦canonical_name=MongoDB】 Atlas
+mongoose.connect(process.env.MONGODB_URI)
+  .then(() => console.log('Connected to 【entity-MongoDB¦canonical_name=MongoDB】 Atlas'))
+  .catch(err => console.error('【entity-MongoDB¦canonical_name=MongoDB】 connection error:', err));
+
+// Define Contact model
+const contactSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  phone: { type: String, required: true },
+  message: { type: String, required: true },
+  date: { type: Date, default: Date.now }
+});
+
+const Contact = mongoose.model('Contact', contactSchema);
 
 app.get('/api/hello', (req, res) => {
   res.json({
@@ -19,36 +33,36 @@ app.get('/api/hello', (req, res) => {
   });
 });
 
-app.post('/api/greet', (req, res) => {
-  const name = req.body.name || 'Friend';
-  res.json({ message: `Welcome, ${name}! Your full-stack app is working.` });
-});
-
-// NEW: Receive contact form
-app.post('/api/contact', (req, res) => {
-  const { name, phone, message } = req.body;
-
-  if (!name || !phone || !message) {
-    return res.status(400).json({ error: 'All fields are required' });
+// Save contact to database
+app.post('/api/contact', async (req, res) => {
+  try {
+    const { name, phone, message } = req.body;
+    if (!name || !phone || !message) {
+      return res.status(400).json({ error: 'All fields are required' });
+    }
+    const newContact = await Contact.create({ name, phone, message });
+    console.log('Saved to DB:', newContact);
+    res.json({ message: 'Thank you! Your message was received.', contact: newContact });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to save message' });
   }
-
-  const newContact = {
-    id: Date.now(),
-    name,
-    phone,
-    message,
-    date: new Date().toLocaleString()
-  };
-
-  contacts.unshift(newContact); // newest first
-  console.log('New contact:', newContact);
-
-  res.json({ message: 'Thank you! Your message was received.', contact: newContact });
 });
 
-// NEW: Send all contacts to frontend
-app.get('/api/contacts', (req, res) => {
-  res.json(contacts);
+// Get all contacts from database
+app.get('/api/contacts', async (req, res) => {
+  try {
+    const contacts = await Contact.find().sort({ date: -1 });
+    const formatted = contacts.map(c => ({
+      id: c._id,
+      name: c.name,
+      phone: c.phone,
+      message: c.message,
+      date: c.date.toLocaleString()
+    }));
+    res.json(formatted);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to load messages' });
+  }
 });
 
 app.listen(PORT, () => {
