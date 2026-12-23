@@ -25,6 +25,14 @@ const contactSchema = new mongoose.Schema({
 });
 
 const Contact = mongoose.model('Contact', contactSchema);
+// Admin protection middleware
+function requireAdmin(req, res, next) {
+  const password = req.headers['x-admin-password'];
+  if (!password || password !== process.env.ADMIN_PASSWORD) {
+    return res.status(401).json({ error: 'Unauthorized: Admin password required' });
+  }
+  next();
+}
 
 app.get('/api/hello', (req, res) => {
   res.json({
@@ -65,7 +73,7 @@ app.get('/api/contacts', async (req, res) => {
   }
 });
 // Delete a contact by ID
-app.delete('/api/contacts/:id', async (req, res) => {
+app.delete('/api/contacts/:id', requireAdmin, async (req, res) => {
   try {
     const deleted = await Contact.findByIdAndDelete(req.params.id);
     if (!deleted) {
@@ -78,7 +86,7 @@ app.delete('/api/contacts/:id', async (req, res) => {
   }
 });
 // Update a contact by ID
-app.put('/api/contacts/:id', async (req, res) => {
+app.put('/api/contacts/:id', requireAdmin, async (req, res) => {
   try {
     const { name, phone, message } = req.body;
     if (!name || !phone || !message) {
