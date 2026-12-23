@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact Us - Full Stack Demo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="card">
+    <h1>Contact Us</h1>
+    <p id="backendMsg">Loading from backend...</p>
+
+    <form id="contactForm">
+      <input id="nameInput" type="text" placeholder="Your full name" required>
+      <input id="phoneInput" type="tel" placeholder="Your phone number" required>
+      <textarea id="messageInput" placeholder="Your message" rows="4" required></textarea>
+      <button type="submit">Send Message</button>
+    </form>
+
+    <p id="result"></p>
+
+    <hr>
+
+    <h2>Received Messages</h2>
+    <div id="contactsList">
+      <p>No messages yet.</p>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
