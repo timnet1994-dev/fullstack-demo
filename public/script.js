@@ -5,21 +5,27 @@ let adminPassword = sessionStorage.getItem('adminPassword') || '';
 function updateAdminButton() {
   document.getElementById('adminBtn').textContent =
     adminPassword ? 'Admin Logged In (click to logout)' : 'Admin Login';
+
+  document.getElementById('adminSection').style.display =
+    adminPassword ? 'block' : 'none';
 }
 
 function adminLogin() {
   if (adminPassword) {
     adminPassword = '';
     sessionStorage.removeItem('adminPassword');
+    allContacts = [];
+    document.getElementById('contactsList').innerHTML = '';
     document.getElementById('result').textContent = 'Admin logged out';
+    updateAdminButton();
   } else {
     const pwd = prompt('Enter admin password:');
     if (!pwd) return;
     adminPassword = pwd;
     sessionStorage.setItem('adminPassword', pwd);
-    document.getElementById('result').textContent = 'Admin password saved for this session';
+    updateAdminButton();
+    loadContacts();
   }
-  updateAdminButton();
 }
 
 fetch('/api/hello')
@@ -30,7 +36,20 @@ fetch('/api/hello')
   });
 
 async function loadContacts() {
-  const res = await fetch('/api/contacts');
+  if (!adminPassword) return;
+
+  const res = await fetch('/api/contacts', {
+    headers: { 'x-admin-password': adminPassword }
+  });
+
+  if (!res.ok) {
+    const data = await res.json();
+    document.getElementById('result').textContent = data.error || 'Unauthorized';
+    document.getElementById('contactsList').innerHTML =
+      '<p>Unauthorized. Wrong admin password.</p>';
+    return;
+  }
+
   const contacts = await res.json();
   allContacts = contacts;
   const list = document.getElementById('contactsList');
@@ -52,10 +71,7 @@ async function loadContacts() {
 }
 
 function editContact(id) {
-  if (!adminPassword) {
-    alert('Please login as admin first');
-    return;
-  }
+  if (!adminPassword) return alert('Please login as admin first');
   const c = allContacts.find(item => item.id === id);
   if (!c) return;
   document.getElementById('nameInput').value = c.name;
@@ -68,10 +84,7 @@ function editContact(id) {
 }
 
 async function deleteContact(id) {
-  if (!adminPassword) {
-    alert('Please login as admin first');
-    return;
-  }
+  if (!adminPassword) return alert('Please login as admin first');
   if (!confirm('Delete this message?')) return;
 
   const res = await fetch(`/api/contacts/${id}`, {
@@ -114,9 +127,9 @@ document.getElementById('contactForm').addEventListener('submit', async (e) => {
     editingId = null;
     document.getElementById('submitBtn').textContent = 'Send Message';
     e.target.reset();
+    if (adminPassword) loadContacts();
   }
-  loadContacts();
 });
 
 updateAdminButton();
-loadContacts();
+if (adminPassword) loadContacts();

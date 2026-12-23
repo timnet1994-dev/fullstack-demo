@@ -57,7 +57,7 @@ app.post('/api/contact', async (req, res) => {
 });
 
 // Get all contacts from database
-app.get('/api/contacts', async (req, res) => {
+app.get('/api/contacts', requireAdmin, async (req, res) => {
   try {
     const contacts = await Contact.find().sort({ date: -1 });
     const formatted = contacts.map(c => ({
