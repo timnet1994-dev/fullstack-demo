@@ -1,4 +1,6 @@
-// 1. Load hello message
+let allContacts = [];
+let editingId = null;
+
 fetch('/api/hello')
   .then(res => res.json())
   .then(data => {
@@ -6,10 +8,10 @@ fetch('/api/hello')
       data.message + ' Time: ' + data.time;
   });
 
-// 2. Load and display contacts with Delete button
 async function loadContacts() {
   const res = await fetch('/api/contacts');
   const contacts = await res.json();
+  allContacts = contacts;
   const list = document.getElementById('contactsList');
 
   if (contacts.length === 0) {
@@ -22,25 +24,34 @@ async function loadContacts() {
       <strong>${c.name}</strong> - ${c.phone}<br>
       ${c.message}<br>
       <small>${c.date}</small><br>
+      <button class="edit-btn" onclick="editContact('${c.id}')">Edit</button>
       <button class="delete-btn" onclick="deleteContact('${c.id}')">Delete</button>
     </div>
   `).join('');
 }
 
-// 3. Delete a contact
+function editContact(id) {
+  const c = allContacts.find(item => item.id === id);
+  if (!c) return;
+
+  document.getElementById('nameInput').value = c.name;
+  document.getElementById('phoneInput').value = c.phone;
+  document.getElementById('messageInput').value = c.message;
+
+  editingId = id;
+  document.getElementById('submitBtn').textContent = 'Update Message';
+  document.getElementById('result').textContent = 'Editing message...';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 async function deleteContact(id) {
   if (!confirm('Delete this message?')) return;
-
-  const res = await fetch(`/api/contacts/${id}`, {
-    method: 'DELETE'
-  });
-
+  const res = await fetch(`/api/contacts/${id}`, { method: 'DELETE' });
   const data = await res.json();
   document.getElementById('result').textContent = data.message;
   loadContacts();
 }
 
-// 4. Handle form submit
 document.getElementById('contactForm').addEventListener('submit', async (e) => {
   e.preventDefault();
 
@@ -48,14 +59,28 @@ document.getElementById('contactForm').addEventListener('submit', async (e) => {
   const phone = document.getElementById('phoneInput').value;
   const message = document.getElementById('messageInput').value;
 
-  const res = await fetch('/api/contact', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, phone, message })
-  });
+  let res;
+  if (editingId) {
+    // Update existing
+    res = await fetch(`/api/contacts/${editingId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, phone, message })
+    });
+  } else {
+    // Create new
+    res = await fetch('/api/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, phone, message })
+    });
+  }
 
   const data = await res.json();
   document.getElementById('result').textContent = data.message;
+
+  editingId = null;
+  document.getElementById('submitBtn').textContent = 'Send Message';
   e.target.reset();
   loadContacts();
 });

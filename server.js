@@ -77,6 +77,31 @@ app.delete('/api/contacts/:id', async (req, res) => {
     res.status(500).json({ error: 'Failed to delete message' });
   }
 });
+// Update a contact by ID
+app.put('/api/contacts/:id', async (req, res) => {
+  try {
+    const { name, phone, message } = req.body;
+    if (!name || !phone || !message) {
+      return res.status(400).json({ error: 'All fields are required' });
+    }
+
+    const updated = await Contact.findByIdAndUpdate(
+      req.params.id,
+      { name, phone, message },
+      { new: true }
+    );
+
+    if (!updated) {
+      return res.status(404).json({ error: 'Message not found' });
+    }
+
+    console.log('Updated:', updated);
+    res.json({ message: 'Message updated', contact: updated });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to update message' });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });
