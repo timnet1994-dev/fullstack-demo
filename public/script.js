@@ -1,4 +1,4 @@
-// 1. Load hello message from backend
+// 1. Load hello message
 fetch('/api/hello')
   .then(res => res.json())
   .then(data => {
@@ -6,7 +6,7 @@ fetch('/api/hello')
       data.message + ' Time: ' + data.time;
   });
 
-// 2. Load and display all contacts
+// 2. Load and display contacts with Delete button
 async function loadContacts() {
   const res = await fetch('/api/contacts');
   const contacts = await res.json();
@@ -21,14 +21,28 @@ async function loadContacts() {
     <div class="contact-item">
       <strong>${c.name}</strong> - ${c.phone}<br>
       ${c.message}<br>
-      <small>${c.date}</small>
+      <small>${c.date}</small><br>
+      <button class="delete-btn" onclick="deleteContact('${c.id}')">Delete</button>
     </div>
   `).join('');
 }
 
-// 3. Handle form submit
+// 3. Delete a contact
+async function deleteContact(id) {
+  if (!confirm('Delete this message?')) return;
+
+  const res = await fetch(`/api/contacts/${id}`, {
+    method: 'DELETE'
+  });
+
+  const data = await res.json();
+  document.getElementById('result').textContent = data.message;
+  loadContacts();
+}
+
+// 4. Handle form submit
 document.getElementById('contactForm').addEventListener('submit', async (e) => {
-  e.preventDefault(); // stop page reloading
+  e.preventDefault();
 
   const name = document.getElementById('nameInput').value;
   const phone = document.getElementById('phoneInput').value;
@@ -42,10 +56,8 @@ document.getElementById('contactForm').addEventListener('submit', async (e) => {
 
   const data = await res.json();
   document.getElementById('result').textContent = data.message;
-
-  e.target.reset(); // clear form
-  loadContacts(); // refresh list
+  e.target.reset();
+  loadContacts();
 });
 
-// Load contacts when page first opens
 loadContacts();

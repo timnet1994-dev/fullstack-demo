@@ -64,7 +64,19 @@ app.get('/api/contacts', async (req, res) => {
     res.status(500).json({ error: 'Failed to load messages' });
   }
 });
-
+// Delete a contact by ID
+app.delete('/api/contacts/:id', async (req, res) => {
+  try {
+    const deleted = await Contact.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ error: 'Message not found' });
+    }
+    console.log('Deleted:', deleted);
+    res.json({ message: 'Message deleted' });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to delete message' });
+  }
+});
 app.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });
